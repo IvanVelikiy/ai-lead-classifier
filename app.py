@@ -1,8 +1,10 @@
-git --version"""Крок 3: веб-сервіс (FastAPI), який викликає classify_lead."""
+"""Крок 3: веб-сервіс (FastAPI), який викликає classify_lead."""
 import os
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from classifier import classify_lead
@@ -10,6 +12,7 @@ from classifier import classify_lead
 load_dotenv()
 
 app = FastAPI(title="Lead Classifier API")
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
 def check_secret(x_api_key: str = Header(default="")):
@@ -25,6 +28,12 @@ class LeadIn(BaseModel):
 class LeadOut(BaseModel):
     classification: str
     reason: str
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    """Проста веб-сторінка для ручної перевірки класифікатора."""
+    return FileResponse("static/index.html")
 
 
 @app.get("/health")

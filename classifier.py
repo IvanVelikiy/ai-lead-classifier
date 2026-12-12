@@ -35,7 +35,10 @@ def classify_lead(message: str) -> dict:
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": message}],
     )
-    raw = response.content[0].text
+    # Відповідь може починатися з блоку "thinking", тому беремо лише текстові блоки
+    raw = "".join(b.text for b in response.content if b.type == "text")
+    if not raw:
+        raise ValueError("Модель не повернула текстової відповіді")
 
     try:
         data = json.loads(clean_json(raw))

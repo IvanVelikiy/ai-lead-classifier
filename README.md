@@ -32,6 +32,7 @@ Form / client
 
 | Endpoint | Description |
 |---|---|
+| `GET /` | Web page for manual testing (HTML, CSS, JavaScript) |
 | `GET /health` | Health check |
 | `POST /classify` | Body: `{"message": "..."}`. Returns `{"classification": "hot|warm|cold", "reason": "..."}` |
 
@@ -40,7 +41,23 @@ Details:
 - `X-API-Key` header authentication (secret stored in `.env`);
 - request and response validation with Pydantic;
 - the model reply is cleaned (markdown code fences removed), parsed as JSON and checked against an allowed set of values;
+- the reply is read from text blocks only, so a leading `thinking` block from the model does not break parsing;
 - explicit error codes: `401` (bad key), `422` (invalid input), `502` (model returned an unexpected format).
+
+## Web interface
+
+Open `http://127.0.0.1:8000/` for a simple page that sends a lead text to `/classify` and shows the result as a coloured `hot` / `warm` / `cold` label. The service key is typed into the page and is never stored or hard-coded in the frontend.
+
+![Web interface](docs/web-ui.png)
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The tests cover the health check, the web page, authentication, input validation, a successful classification and a malformed model reply. The Claude API is mocked, so tests are free and fast.
 
 ## Run locally
 
@@ -69,6 +86,8 @@ The exported workflow is in [`n8n/lead-classifier.json`](n8n/lead-classifier.jso
 ```
 app.py            FastAPI service
 classifier.py     LLM call, JSON cleaning and validation
+static/           web interface (HTML, CSS, JavaScript)
+tests/            pytest tests
 examples/         first minimal API call
 n8n/              exported n8n workflow
 .env.example      environment variables template
@@ -80,3 +99,5 @@ n8n/              exported n8n workflow
 - Connecting systems through webhooks, REST APIs and authentication.
 - Branching logic and error handling in n8n.
 - Debugging across code, tunnels and cloud workflows.
+- Connecting a frontend to a backend and tracing a 500 error from the browser to the server log.
+- Writing tests with pytest and mocking an external API.

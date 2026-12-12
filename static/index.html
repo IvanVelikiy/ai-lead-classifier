@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Lead Classifier</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 22px; }
+  label { display: block; margin-top: 16px; font-size: 14px; color: #555; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: 8px; margin-top: 4px; font: inherit; border: 1px solid #bbb; border-radius: 4px; }
+  textarea { height: 120px; }
+  button { margin-top: 16px; padding: 10px 20px; font: inherit; border: 0; border-radius: 4px; background: #1f4e79; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  #result { margin-top: 24px; padding: 12px; border-radius: 4px; display: none; }
+  .hot { background: #fde2e2; } .warm { background: #fff1d6; } .cold { background: #e3edf7; } .error { background: #eee; color: #a00; }
+  .badge { font-weight: bold; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<h1>AI Lead Classifier</h1>
+<p>Вставте текст заявки, і Claude визначить, чи це hot, warm або cold лід.</p>
+
+<label for="key">API-ключ сервісу (SERVICE_SECRET, не зберігається)</label>
+<input id="key" type="password" autocomplete="off">
+
+<label for="message">Текст заявки</label>
+<textarea id="message" placeholder="Потрібна CRM для 20 менеджерів, бюджет 5000 USD, старт наступного тижня"></textarea>
+
+<button id="go">Класифікувати</button>
+<div id="result"></div>
+
+<script>
+const btn = document.getElementById("go");
+const box = document.getElementById("result");
+
+function show(cls, html) {
+  box.className = cls;
+  box.innerHTML = html;
+  box.style.display = "block";
+}
+
+function esc(s) {
+  const d = document.createElement("div");
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+btn.addEventListener("click", async () => {
+  const message = document.getElementById("message").value.trim();
+  const key = document.getElementById("key").value;
+  if (message.length < 3) { show("error", "Введіть текст заявки (мінімум 3 символи)."); return; }
+
+  btn.disabled = true;
+  btn.textContent = "Аналізую...";
+  try {
+    const resp = await fetch("/classify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": key },
+      body: JSON.stringify({ message }),
+    });
+    let data = {};
+    try { data = await resp.json(); } catch (_) { /* відповідь не JSON */ }
+    if (!resp.ok) {
+      const text = resp.status === 401 ? "Невірний API-ключ." : (data.detail || "Помилка сервісу (код " + resp.status + "). Деталі в логах сервера.");
+      show("error", esc(typeof text === "string" ? text : JSON.stringify(text)));
+      return;
+    }
+    show(data.classification, `<span class="badge">${esc(data.classification)}</span><br>${esc(data.reason)}`);
+  } catch (e) {
+    show("error", "Сервіс недоступний: " + esc(e.message));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Класифікувати";
+  }
+});
+</script>
+</body>
+</html>
